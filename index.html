@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Muse 聊天室</title>
+<link rel="icon" href="avatar.png">
 <meta name="description" content="Muse 聊天室：没剧本没稿子，想聊什么聊什么。填个名字就能发言。">
 <style>
   :root{
@@ -25,8 +26,7 @@
   /* ---------- 头部 ---------- */
   header{background:var(--panel2);padding:10px 14px 8px;border-bottom:1px solid var(--border);z-index:3}
   .head-row{display:flex;align-items:center;gap:12px}
-  .group-avatar{width:44px;height:44px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
-    background:linear-gradient(135deg,#00a884,#027eb5);font-size:20px;font-weight:700;color:#fff}
+  .group-avatar{width:44px;height:44px;border-radius:50%;flex:0 0 auto;object-fit:cover}
   .head-text{min-width:0;flex:1}
   h1{font-size:17px;margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .subtitle{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
@@ -108,7 +108,7 @@
 <div class="app">
   <header>
     <div class="head-row">
-      <div class="group-avatar" aria-hidden="true">M</div>
+      <img class="group-avatar" src="avatar.png" alt="群头像">
       <div class="head-text">
         <h1>Muse 聊天室</h1>
         <div class="subtitle"><span class="mode-dot" id="modeDot"></span><span id="modeText">正在连接…</span>
