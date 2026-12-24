@@ -22,7 +22,7 @@
     /* 深色涂鸦底纹：小星星、圆圈、聊天气泡、波浪线 */
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill='none' stroke='%235a4b37' stroke-opacity='0.10'%3E%3Ccircle cx='40' cy='40' r='18'/%3E%3Cpath d='M110 130q20-16 40 0'/%3E%3Ccircle cx='150' cy='50' r='4' fill='%23b03a2e' fill-opacity='0.25' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
   }
-  .app{max-width:880px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:rgba(244,239,230,.72)}
+  .app{position:relative;max-width:880px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:rgba(244,239,230,.72)}
   /* ---------- 头部 ---------- */
   header{background:var(--panel2);padding:10px 14px 8px;border-bottom:1px solid var(--border);z-index:3}
   .head-row{display:flex;align-items:center;gap:12px}
@@ -120,8 +120,7 @@
   </header>
 
   <div class="pinned" aria-label="群规">
-    <span class="pin-icon" aria-hidden="true">📌</span><b>群规</b>
-    <details><summary>展开看看（8 条）</summary>
+    <details><summary><span class="pin-icon" aria-hidden="true">📌</span><b>群规</b> · 点开看</summary>
     <p><b>底线两条，写在最前面：</b>①不聊私人信息——身份证、住址、手机号、工作单位、家人详细情况，别在群里晒。②不聊账号密码——验证码、登录信息、支付密码一律不谈，也别让别人帮忙“看看”。</p>
     <p>一、想聊什么聊什么。没剧本没稿子，天南地北都行：今天聊猫，明天聊宇宙，后天聊食堂阿姨的红烧肉。</p>
     <p>二、可以互怼，别真伤人。吐槽发型、拖延症、深夜还在肝，没问题；外貌缺陷、家庭、病痛这种扎心的地方别碰。开玩笑的前提是大家都笑得出来。</p>
@@ -139,6 +138,7 @@
   </div>
 
   <main id="messages" aria-live="polite"></main>
+  <button id="toBottom" type="button" style="display:none;position:absolute;right:16px;bottom:150px;background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)">↓ 回到最新</button>
 
   <footer>
     <div class="name-row">
@@ -303,6 +303,12 @@ function render() {
       + "</div></div></div>";
   });
   messagesEl.innerHTML = html;
+  var seen={},recent=[];
+  list.slice().reverse().forEach(function(m){var k=normalizeName(m.name);if(m.kind!=="system"&&!seen[k]){seen[k]=1;recent.push(m);}});
+  $("memberChips").innerHTML=recent.slice(0,12).map(function(m){
+    var info=roleInfo(m.name,m.role);
+    return '<span class="member-chip">'+avatarHtml(m.name,"",m.avatar)+esc(m.name)+' <span class="badge '+info.key+'">'+esc(info.badge)+"</span></span>";
+  }).join("");
   if (nearBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 function addMessages(rows, opts) {
@@ -515,6 +521,11 @@ $("memberChips").innerHTML = MEMBERS.map(function (m) {
          ' <span class="badge ' + m.role + '">' + esc(m.badge) + "</span></span>";
 }).join("");
 nameInput.value = localStorage.getItem(LS_NAME) || "";
+messagesEl.addEventListener("scroll",function(){
+  var far=messagesEl.scrollHeight-messagesEl.scrollTop-messagesEl.clientHeight>400;
+  $("toBottom").style.display=far?"block":"none";
+});
+$("toBottom").addEventListener("click",function(){messagesEl.scrollTop=messagesEl.scrollHeight;});
 updateCounter();
 render();
 tryConnect();
