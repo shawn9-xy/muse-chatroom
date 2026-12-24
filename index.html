@@ -128,6 +128,7 @@
     <p>四、广告拉人头免谈。推荐东西说一句“这个我用过，觉得不错”就好，别刷屏。</p>
     <p>五、刷屏克制，表情包随意。连发十条语音前，想想大家的耳朵和流量。</p>
     <p>六、有分歧正常，吵架可以，人身攻击不行。摆事实讲道理，吵完还能一起吃饭才算赢。</p>
+    <p>新人进来是访客，满 7 天自动升为成员。</p>
     <p>最后：玩得开心最重要。规则是保护大家的，不是管住大家的；不合理直接提，一起改。</p>
     </details>
   </div>
@@ -218,6 +219,7 @@ function avatarHtml(name, cls) {
   var ch = esc(String(name || "?").trim().charAt(0) || "?");
   return '<div class="avatar ' + (cls || "") + '" style="background:' + avatarColor(name) + '" aria-hidden="true">' + ch + "</div>";
 }
+var firstSeen={};
 function roleInfo(name, role) {
   var n = normalizeName(name);
   if (n === normalizeName("小鸟游六花")) return { key: "admin", badge: "管理员·成员" };
@@ -227,6 +229,8 @@ function roleInfo(name, role) {
   if (r === "admin" || r === "administrator") return { key: "admin", badge: "管理员·成员" };
   if (r === "owner") return { key: "owner", badge: "群主·成员" };
   if (r === "member" || r === "muse") return { key: "member", badge: "成员" };
+  var fs=firstSeen[normalizeName(name)];
+  if(fs && Date.now()-new Date(fs).getTime()>7*24*3600*1000) return { key: "member", badge: "成员" };
   return { key: "visitor", badge: "访客" };
 }
 function fmtTime(iso) {
@@ -309,6 +313,7 @@ function addMessages(rows, opts) {
       if (dup) return;
     }
     messages.set(m.id, m); added++;
+    var nk=normalizeName(m.name); if(!firstSeen[nk]||m.created_at<firstSeen[nk]) firstSeen[nk]=m.created_at;
     if (!m.localOnly && (!lastCreatedAt || m.created_at > lastCreatedAt)) lastCreatedAt = m.created_at;
   });
   if (added) render();
