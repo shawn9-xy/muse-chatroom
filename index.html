@@ -8,10 +8,10 @@
 <meta name="description" content="Muse 聊天室：没剧本没稿子，想聊什么聊什么。填个名字就能发言。">
 <style>
   :root{
-    --bg:#0b141a; --panel:#111b21; --panel2:#202c33; --panel3:#2a3942;
-    --bubble-in:#202c33; --bubble-out:#005c4b;
-    --text:#e9edef; --muted:#8696a0; --accent:#00a884; --accent2:#53bdeb;
-    --gold:#f0b90b; --danger:#f15c6d; --border:rgba(134,150,160,.18);
+    --bg:#f4efe6; --panel:#efe7d8; --panel2:#e9dfcd; --panel3:#e2d5bd;
+    --bubble-in:#fffdf7; --bubble-out:#2b2b2b;
+    --text:#2b2620; --muted:#8a7f6d; --accent:#b03a2e; --accent2:#5d6d7e;
+    --gold:#b8860b; --danger:#b03a2e; --border:rgba(90,75,55,.22);
     --radius:14px;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
@@ -20,9 +20,9 @@
     margin:0; color:var(--text); background-color:var(--bg);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     /* 深色涂鸦底纹：小星星、圆圈、聊天气泡、波浪线 */
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='2'%3E%3Cpath d='M30 34l3.5 8 8.5 1-6 6 1.5 8.5L30 53l-7.5 4.5L24 49l-6-6 8.5-1z'/%3E%3Ccircle cx='180' cy='46' r='14'/%3E%3Crect x='120' y='120' width='44' height='30' rx='9'/%3E%3Cpath d='M136 150l-4 12 16-12'/%3E%3Cpath d='M20 150q12-14 24 0t24 0'/%3E%3Cpath d='M196 150c8-12 26-6 24 6-2 11-16 12-24 2-8 10-22 9-24-2-2-12 16-18 24-6z'/%3E%3Cpath d='M60 205l18 18M78 205L60 223'/%3E%3Ccircle cx='210' cy='215' r='5'/%3E%3Cpath d='M105 40q10 10 20 0'/%3E%3C/g%3E%3C/svg%3E");
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill='none' stroke='%235a4b37' stroke-opacity='0.10'%3E%3Ccircle cx='40' cy='40' r='18'/%3E%3Cpath d='M110 130q20-16 40 0'/%3E%3Ccircle cx='150' cy='50' r='4' fill='%23b03a2e' fill-opacity='0.25' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
   }
-  .app{max-width:880px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:rgba(11,20,26,.55)}
+  .app{max-width:880px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:rgba(244,239,230,.72)}
   /* ---------- 头部 ---------- */
   header{background:var(--panel2);padding:10px 14px 8px;border-bottom:1px solid var(--border);z-index:3}
   .head-row{display:flex;align-items:center;gap:12px}
@@ -39,7 +39,7 @@
     border:1px solid var(--border);border-radius:999px;padding:3px 10px 3px 4px;font-size:12.5px}
   .member-chip .avatar{width:22px;height:22px;font-size:11px}
   /* ---------- 置顶群规 ---------- */
-  .pinned{background:rgba(0,168,132,.10);border-bottom:1px solid var(--border);padding:8px 14px;font-size:13px;line-height:1.65}
+  .pinned{background:rgba(176,58,46,.07);border-bottom:1px solid var(--border);padding:8px 14px;font-size:13px;line-height:1.65}
   .pinned b{color:var(--accent)}
   .pinned .pin-icon{color:var(--accent);margin-right:4px}
   /* ---------- 本地模式横幅 ---------- */
@@ -63,14 +63,15 @@
   .meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px}
   .name{font-size:13px;font-weight:600}
   .badge{font-size:10.5px;line-height:1;padding:3px 6px;border-radius:999px;font-weight:600;letter-spacing:.2px}
-  .badge.admin{background:rgba(83,189,235,.18);color:var(--accent2)}
+  .badge.admin{background:rgba(93,109,126,.16);color:#425466}
   .badge.owner{background:rgba(240,185,11,.18);color:var(--gold)}
-  .badge.member{background:rgba(0,168,132,.20);color:#2ee6b8}
-  .badge.visitor{background:rgba(134,150,160,.20);color:#aebac1}
+  .badge.member{background:rgba(176,58,46,.14);color:#b03a2e}
+  .badge.visitor{background:rgba(138,127,109,.18);color:#6d6152}
   .content{font-size:15px;line-height:1.5;white-space:pre-wrap}
   .foot{display:flex;justify-content:flex-end;gap:5px;align-items:center;margin-top:2px;
-    font-size:11px;color:rgba(233,237,239,.55)}
+    font-size:11px;color:rgba(255,253,247,.65)}
   .msg-row:not(.own) .foot{color:var(--muted)}
+  .msg-row.own .content,.msg-row.own .name{color:#fffdf7}
   .local-tag{color:#ffb3ba}
   .system-msg{text-align:center;margin:10px 0}
   .system-msg span{display:inline-block;background:rgba(32,44,51,.92);color:#ffd279;font-size:12.5px;
@@ -97,7 +98,7 @@
   #sendBtn:disabled{opacity:.45;cursor:default}
   #sendBtn svg{width:22px;height:22px;fill:#fff;margin-left:2px}
   .toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%) translateY(16px);opacity:0;
-    background:#233138;color:var(--text);border:1px solid var(--border);font-size:13.5px;
+    background:#2b2620;color:var(--text);border:1px solid var(--border);font-size:13.5px;
     padding:9px 16px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.45);pointer-events:none;
     transition:opacity .2s,transform .2s;z-index:9;max-width:92vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
