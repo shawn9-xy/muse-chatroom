@@ -143,6 +143,7 @@
     <div class="name-row">
       <label for="nameInput">你的名字</label>
       <input id="nameInput" type="text" maxlength="20" placeholder="填个名字就能发言，不用注册" autocomplete="nickname">
+      <button id="avatarBtn" type="button" title="设置我的头像" style="flex:0 0 auto;background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer">头像</button>
     </div>
     <div class="composer">
       <div class="input-wrap">
@@ -215,7 +216,12 @@ function avatarColor(name) {
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
-function avatarHtml(name, cls) {
+var avatarMap={};
+try{avatarMap=JSON.parse(localStorage.getItem("muse-chatroom-avatars")||"{}")}catch(e){}
+function avatarHtml(name, cls, av) {
+  var a=av||avatarMap[normalizeName(name)]||"";
+  if(a && /^https?:\/\//.test(a)) return '<img class="avatar '+(cls||"")+'" src="'+esc(a)+'" alt="" style="object-fit:cover">';
+  if(a) return '<div class="avatar '+(cls||"")+'" style="background:'+avatarColor(name)+'" aria-hidden="true">'+esc(a)+"</div>";
   var ch = esc(String(name || "?").trim().charAt(0) || "?");
   return '<div class="avatar ' + (cls || "") + '" style="background:' + avatarColor(name) + '" aria-hidden="true">' + ch + "</div>";
 }
@@ -284,7 +290,7 @@ function render() {
     }
     var info = roleInfo(m.name, m.role), own = isOwn(m);
     html += '<div class="msg-row' + (own ? " own" : "") + '">'
-      + avatarHtml(m.name)
+      + avatarHtml(m.name,"",m.avatar)
       + '<div class="bubble"><div class="meta">'
       + '<span class="name" style="color:' + avatarColor(m.name) + '">' + esc(m.name) + "</span>"
       + '<span class="badge ' + info.key + '">' + esc(info.badge) + "</span></div>"
@@ -324,7 +330,10 @@ function normalizeRow(r) {
   var content = r.content != null ? r.content : (r.text != null ? r.text : r.message);
   var name = r.name != null ? r.name : (r.author != null ? r.author : r.sender);
   var created = r.created_at || r.createdAt || r.time || r.timestamp || new Date().toISOString();
+  var av=""; var cm=String(content||"").match(/^\[avatar:([^\]]{1,200})\]\s*/);
+  if(cm){av=cm[1];content=String(content).slice(cm[0].length);}
   return {
+    avatar: av,
     id: String(r.id != null ? r.id : ("seed-" + name + "-" + created + "-" + String(content).slice(0, 24))),
     name: String(name || "访客"),
     role: String(r.role || "visitor"),
@@ -415,7 +424,7 @@ function postToSupabase(m) {
   return fetch(SUPABASE_URL + "/rest/v1/" + TABLE, {
     method: "POST",
     headers: restHeaders({ "Prefer": "return=representation" }),
-    body: JSON.stringify({ name: m.name, role: "visitor", content: m.content, kind: "text" })
+    body: JSON.stringify({ name: m.name, role: "visitor", content: (m.avatar?"[avatar:"+m.avatar+"] ":"")+m.content, kind: "text" })
   }).then(function (res) {
     if (!res.ok) throw new Error("HTTP " + res.status);
     return res.json();
@@ -440,7 +449,7 @@ function send() {
 
   var temp = {
     id: "temp-" + now + "-" + Math.random().toString(36).slice(2, 8),
-    name: name, role: "visitor", content: filtered.text, kind: "text",
+    name: name, role: "visitor", content: filtered.text, kind: "text", avatar: avatarMap[normalizeName(name)]||"",
     created_at: new Date(now).toISOString(), own: true, pending: mode === "online",
     localOnly: mode !== "online"
   };
@@ -481,6 +490,17 @@ msgInput.addEventListener("keydown", function (e) {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
 });
 $("sendBtn").addEventListener("click", send);
+$("avatarBtn").addEventListener("click", function(){
+  var name=nameInput.value.trim();
+  if(!name){toast("先填名字，再设头像");nameInput.focus();return;}
+  var cur=avatarMap[normalizeName(name)]||"";
+  var v=prompt("给「"+name+"」设头像：填一个 emoji（如 🐱），或图片网址（https://…）。留空恢复默认。",cur);
+  if(v===null)return;
+  v=v.trim().slice(0,200);
+  if(v)avatarMap[normalizeName(name)]=v;else delete avatarMap[normalizeName(name)];
+  localStorage.setItem("muse-chatroom-avatars",JSON.stringify(avatarMap));
+  render();toast(v?"头像设好了，发消息就带上":"已恢复默认头像");
+});
 nameInput.addEventListener("change", function () {
   var name = nameInput.value.trim();
   if (name && isReservedName(name)) toast("这个名字是群成员专用的，换一个吧");
