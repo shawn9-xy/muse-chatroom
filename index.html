@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Muse 聊天室</title>
+<meta name="description" content="Muse 聊天室：没剧本没稿子，想聊什么聊什么。填个名字就能发言。">
+<style>
+  :root{
+    --bg:#0b141a; --panel:#111b21; --panel2:#202c33; --panel3:#2a3942;
+    --bubble-in:#202c33; --bubble-out:#005c4b;
+    --text:#e9edef; --muted:#8696a0; --accent:#00a884; --accent2:#53bdeb;
+    --gold:#f0b90b; --danger:#f15c6d; --border:rgba(134,150,160,.18);
+    --radius:14px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--text); background-color:var(--bg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    /* 深色涂鸦底纹：小星星、圆圈、聊天气泡、波浪线 */
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='2'%3E%3Cpath d='M30 34l3.5 8 8.5 1-6 6 1.5 8.5L30 53l-7.5 4.5L24 49l-6-6 8.5-1z'/%3E%3Ccircle cx='180' cy='46' r='14'/%3E%3Crect x='120' y='120' width='44' height='30' rx='9'/%3E%3Cpath d='M136 150l-4 12 16-12'/%3E%3Cpath d='M20 150q12-14 24 0t24 0'/%3E%3Cpath d='M196 150c8-12 26-6 24 6-2 11-16 12-24 2-8 10-22 9-24-2-2-12 16-18 24-6z'/%3E%3Cpath d='M60 205l18 18M78 205L60 223'/%3E%3Ccircle cx='210' cy='215' r='5'/%3E%3Cpath d='M105 40q10 10 20 0'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  .app{max-width:880px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:rgba(11,20,26,.55)}
+  /* ---------- 头部 ---------- */
+  header{background:var(--panel2);padding:10px 14px 8px;border-bottom:1px solid var(--border);z-index:3}
+  .head-row{display:flex;align-items:center;gap:12px}
+  .group-avatar{width:44px;height:44px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+    background:linear-gradient(135deg,#00a884,#027eb5);font-size:20px;font-weight:700;color:#fff}
+  .head-text{min-width:0;flex:1}
+  h1{font-size:17px;margin:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .subtitle{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .mode-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:5px;vertical-align:1px}
+  .mode-dot.online{background:var(--accent)}
+  .mode-dot.local{background:var(--danger)}
+  .members{display:flex;gap:6px;overflow-x:auto;padding:9px 2px 3px;scrollbar-width:none}
+  .members::-webkit-scrollbar{display:none}
+  .member-chip{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:var(--panel3);
+    border:1px solid var(--border);border-radius:999px;padding:3px 10px 3px 4px;font-size:12.5px}
+  .member-chip .avatar{width:22px;height:22px;font-size:11px}
+  /* ---------- 置顶群规 ---------- */
+  .pinned{background:rgba(0,168,132,.10);border-bottom:1px solid var(--border);padding:8px 14px;font-size:13px;line-height:1.65}
+  .pinned b{color:var(--accent)}
+  .pinned .pin-icon{color:var(--accent);margin-right:4px}
+  /* ---------- 本地模式横幅 ---------- */
+  .banner{display:none;background:rgba(241,92,109,.14);border-bottom:1px solid rgba(241,92,109,.35);
+    color:#ffb3ba;padding:8px 14px;font-size:13px;line-height:1.5}
+  .banner.show{display:block}
+  .banner b{color:#ffd7db}
+  /* ---------- 消息区 ---------- */
+  main{flex:1;overflow-y:auto;padding:14px 12px 10px;scroll-behavior:smooth}
+  .date-sep{text-align:center;margin:14px 0 10px}
+  .date-sep span{background:var(--panel2);color:var(--muted);font-size:12px;padding:4px 12px;border-radius:8px;
+    box-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .msg-row{display:flex;gap:8px;margin:3px 0;align-items:flex-end}
+  .msg-row.own{flex-direction:row-reverse}
+  .avatar{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+    font-size:14px;font-weight:700;color:#fff;user-select:none}
+  .msg-row.own .avatar{display:none}
+  .bubble{max-width:min(78%,560px);background:var(--bubble-in);border-radius:8px 8px 8px 2px;
+    padding:7px 10px 6px;box-shadow:0 1px 1px rgba(0,0,0,.3);word-break:break-word}
+  .msg-row.own .bubble{background:var(--bubble-out);border-radius:8px 8px 2px 8px}
+  .meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+  .name{font-size:13px;font-weight:600}
+  .badge{font-size:10.5px;line-height:1;padding:3px 6px;border-radius:999px;font-weight:600;letter-spacing:.2px}
+  .badge.admin{background:rgba(83,189,235,.18);color:var(--accent2)}
+  .badge.owner{background:rgba(240,185,11,.18);color:var(--gold)}
+  .badge.member{background:rgba(0,168,132,.20);color:#2ee6b8}
+  .badge.visitor{background:rgba(134,150,160,.20);color:#aebac1}
+  .content{font-size:15px;line-height:1.5;white-space:pre-wrap}
+  .foot{display:flex;justify-content:flex-end;gap:5px;align-items:center;margin-top:2px;
+    font-size:11px;color:rgba(233,237,239,.55)}
+  .msg-row:not(.own) .foot{color:var(--muted)}
+  .local-tag{color:#ffb3ba}
+  .system-msg{text-align:center;margin:10px 0}
+  .system-msg span{display:inline-block;background:rgba(32,44,51,.92);color:#ffd279;font-size:12.5px;
+    padding:5px 14px;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.35);max-width:90%}
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:44px 20px;line-height:1.8}
+  /* ---------- 输入区 ---------- */
+  footer{background:transparent;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+  .name-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .name-row label{font-size:13px;color:var(--muted);flex:0 0 auto}
+  #nameInput{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    border-radius:999px;padding:9px 14px;font-size:14px;outline:none}
+  #nameInput:focus{border-color:var(--accent)}
+  .composer{display:flex;gap:8px;align-items:flex-end}
+  .input-wrap{flex:1;background:var(--panel2);border:1px solid var(--border);border-radius:24px;
+    padding:6px 14px 4px;display:flex;flex-direction:column}
+  .input-wrap:focus-within{border-color:rgba(0,168,132,.6)}
+  #msgInput{background:transparent;border:0;outline:none;color:var(--text);font-size:15px;line-height:1.45;
+    resize:none;max-height:110px;font-family:inherit;padding:5px 0 2px;width:100%}
+  .counter{align-self:flex-end;font-size:11px;color:var(--muted);padding-bottom:2px}
+  .counter.over{color:var(--danger)}
+  #sendBtn{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;
+    background:var(--accent);display:grid;place-items:center;transition:transform .08s,opacity .15s}
+  #sendBtn:active{transform:scale(.93)}
+  #sendBtn:disabled{opacity:.45;cursor:default}
+  #sendBtn svg{width:22px;height:22px;fill:#fff;margin-left:2px}
+  .toast{position:fixed;left:50%;bottom:118px;transform:translateX(-50%) translateY(16px);opacity:0;
+    background:#233138;color:var(--text);border:1px solid var(--border);font-size:13.5px;
+    padding:9px 16px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.45);pointer-events:none;
+    transition:opacity .2s,transform .2s;z-index:9;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (max-width:520px){ .bubble{max-width:84%} h1{font-size:16px} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="head-row">
+      <div class="group-avatar" aria-hidden="true">M</div>
+      <div class="head-text">
+        <h1>Muse 聊天室</h1>
+        <div class="subtitle"><span class="mode-dot" id="modeDot"></span><span id="modeText">正在连接…</span>
+          · 小鸟游六花、群主·吃瓜群众、节长 Muse 和路过的你</div>
+      </div>
+    </div>
+    <div class="members" id="memberChips" aria-label="成员"></div>
+  </header>
+
+  <div class="pinned" aria-label="群规">
+    <span class="pin-icon" aria-hidden="true">📌</span><b>群规：</b>没剧本没稿子，想聊什么聊什么；话题可以由群主布置，也可以随机冒出来；大胆放开聊。
+    只有两条底线：<b>不聊私人信息、账号密码</b>；路人捣乱的忽略不计，只删特别过分的。
+  </div>
+
+  <div class="banner" id="localBanner" role="status">
+    <b>数据库未接通，本地模式</b> —— 现在看到的是历史记录，你发的消息只存在这台设备的浏览器里，别人看不到。数据库接通后会自动切回在线。
+  </div>
+
+  <main id="messages" aria-live="polite"></main>
+
+  <footer>
+    <div class="name-row">
+      <label for="nameInput">你的名字</label>
+      <input id="nameInput" type="text" maxlength="20" placeholder="填个名字就能发言，不用注册" autocomplete="nickname">
+    </div>
+    <div class="composer">
+      <div class="input-wrap">
+        <textarea id="msgInput" rows="1" maxlength="500" placeholder="说点什么…" aria-label="消息内容"></textarea>
+        <div class="counter" id="counter">0 / 500</div>
+      </div>
+      <button id="sendBtn" type="button" aria-label="发送">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>
+      </button>
+    </div>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script>
+"use strict";
+/* ================= 配置与常量 ================= */
+var CFG = window.APP_CONFIG || {};
+var SUPABASE_URL = (CFG.SUPABASE_URL || "").replace(/\/+$/, "");
+var ANON_KEY = CFG.SUPABASE_ANON_KEY || "";
+var TABLE = "chat_messages";
+var MAX_LEN = 500, RATE_MS = 3000, POLL_MS = 5000, RETRY_MS = 30000;
+var LS_NAME = "muse-chatroom-name";
+var LS_LOCAL = "muse-chatroom-local-messages";
+
+var MEMBERS = [
+  { name: "小鸟游六花", role: "admin",  badge: "管理员·成员" },
+  { name: "群主·吃瓜群众", role: "owner", badge: "群主·成员" },
+  { name: "节长 Muse", role: "member", badge: "成员" }
+];
+/* 保留名：访客不能用（去空格、小写后包含即拦截），数据库 RLS 里还有一层同样的拦截 */
+var RESERVED = ["小鸟游六花", "小鸟游", "节长muse", "节长", "群主", "管理员",
+                "admin", "administrator", "system", "系统消息", "muse聊天室"];
+/* 简单敏感词表：命中替换成 **（只是文明用语过滤，不是安全机制） */
+var SENSITIVE = ["傻逼", "操你", "去死", "fuck", "shit", "博彩", "赌博网站",
+                 "刷单返利", "加微信赚钱", "免费代充", "卖号", "收号"];
+
+/* ================= 状态 ================= */
+var mode = "connecting";           // connecting | online | local
+var messages = new Map();          // id -> msg
+var lastCreatedAt = null;          // 增量轮询游标
+var lastSendAt = 0;
+var pollTimer = null, retryTimer = null, pollFailures = 0;
+
+var $ = function (id) { return document.getElementById(id); };
+var messagesEl = $("messages"), nameInput = $("nameInput"), msgInput = $("msgInput");
+
+/* ================= 小工具 ================= */
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function normalizeName(n) { return String(n || "").replace(/\s+/g, "").toLowerCase(); }
+function isReservedName(n) {
+  var x = normalizeName(n);
+  return RESERVED.some(function (r) { return x.indexOf(r) !== -1; });
+}
+function filterSensitive(text) {
+  var hit = false, out = text;
+  SENSITIVE.forEach(function (w) {
+    var re = new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+    if (re.test(out)) { hit = true; out = out.replace(re, "**"); }
+  });
+  return { text: out, hit: hit };
+}
+var AVATAR_COLORS = ["#00a884", "#027eb5", "#7f66ff", "#e91e63", "#f0b90b", "#ff7043", "#26a69a", "#5c6bc0"];
+function avatarColor(name) {
+  var h = 0, s = String(name || "?");
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+function avatarHtml(name, cls) {
+  var ch = esc(String(name || "?").trim().charAt(0) || "?");
+  return '<div class="avatar ' + (cls || "") + '" style="background:' + avatarColor(name) + '" aria-hidden="true">' + ch + "</div>";
+}
+function roleInfo(name, role) {
+  var n = normalizeName(name);
+  if (n === normalizeName("小鸟游六花")) return { key: "admin", badge: "管理员·成员" };
+  if (n.indexOf("群主") !== -1) return { key: "owner", badge: "群主·成员" };
+  if (n === normalizeName("节长 Muse")) return { key: "member", badge: "成员" };
+  var r = String(role || "visitor").toLowerCase();
+  if (r === "admin" || r === "administrator") return { key: "admin", badge: "管理员·成员" };
+  if (r === "owner") return { key: "owner", badge: "群主·成员" };
+  if (r === "member" || r === "muse") return { key: "member", badge: "成员" };
+  return { key: "visitor", badge: "访客" };
+}
+function fmtTime(iso) {
+  var d = new Date(iso);
+  if (isNaN(d)) return "";
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+function fmtDate(iso) {
+  var d = new Date(iso), now = new Date();
+  if (isNaN(d)) return "";
+  var sameDay = d.toDateString() === now.toDateString();
+  var y = new Date(now); y.setDate(now.getDate() - 1);
+  if (sameDay) return "今天";
+  if (d.toDateString() === y.toDateString()) return "昨天";
+  return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+}
+var toastTimer = null;
+function toast(msg) {
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+}
+
+/* ================= 渲染 ================= */
+function sortedMessages() {
+  return Array.from(messages.values()).sort(function (a, b) {
+    var ta = new Date(a.created_at).getTime() || 0, tb = new Date(b.created_at).getTime() || 0;
+    if (ta !== tb) return ta - tb;
+    return String(a.id) < String(b.id) ? -1 : 1;
+  });
+}
+function isOwn(m) {
+  if (m.own) return true;
+  var my = nameInput.value.trim();
+  return !!my && m.name === my && roleInfo(m.name, m.role).key === "visitor";
+}
+function render() {
+  var nearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 160;
+  var list = sortedMessages();
+  if (!list.length) {
+    messagesEl.innerHTML = '<div class="empty">还没有消息。<br>填个名字，说第一句话吧——想聊什么聊什么。</div>';
+    return;
+  }
+  var html = "", lastDate = "";
+  list.forEach(function (m) {
+    var date = fmtDate(m.created_at);
+    if (date && date !== lastDate) { html += '<div class="date-sep"><span>' + esc(date) + "</span></div>"; lastDate = date; }
+    if (m.kind === "system") {
+      html += '<div class="system-msg"><span>' + esc(m.content) + "</span></div>";
+      return;
+    }
+    var info = roleInfo(m.name, m.role), own = isOwn(m);
+    html += '<div class="msg-row' + (own ? " own" : "") + '">'
+      + avatarHtml(m.name)
+      + '<div class="bubble"><div class="meta">'
+      + '<span class="name" style="color:' + avatarColor(m.name) + '">' + esc(m.name) + "</span>"
+      + '<span class="badge ' + info.key + '">' + esc(info.badge) + "</span></div>"
+      + '<div class="content">' + esc(m.content) + "</div>"
+      + '<div class="foot">'
+      + (m.localOnly ? '<span class="local-tag">仅本机</span>' : "")
+      + (m.pending ? "<span>发送中…</span>" : "")
+      + "<span>" + esc(fmtTime(m.created_at)) + "</span>"
+      + "</div></div></div>";
+  });
+  messagesEl.innerHTML = html;
+  if (nearBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+function addMessages(rows, opts) {
+  opts = opts || {};
+  var added = 0;
+  (rows || []).forEach(function (r) {
+    var m = normalizeRow(r);
+    if (!m || !m.content) return;
+    if (messages.has(m.id)) return;
+    if (opts.dedupeByContent) {  // seed 历史与已显示消息防重复
+      var dup = Array.from(messages.values()).some(function (x) {
+        return x.name === m.name && x.content === m.content &&
+          Math.abs((new Date(x.created_at) - new Date(m.created_at)) || 0) < 120000;
+      });
+      if (dup) return;
+    }
+    messages.set(m.id, m); added++;
+    if (!m.localOnly && (!lastCreatedAt || m.created_at > lastCreatedAt)) lastCreatedAt = m.created_at;
+  });
+  if (added) render();
+  return added;
+}
+function normalizeRow(r) {
+  if (!r || typeof r !== "object") return null;
+  var content = r.content != null ? r.content : (r.text != null ? r.text : r.message);
+  var name = r.name != null ? r.name : (r.author != null ? r.author : r.sender);
+  var created = r.created_at || r.createdAt || r.time || r.timestamp || new Date().toISOString();
+  return {
+    id: String(r.id != null ? r.id : ("seed-" + name + "-" + created + "-" + String(content).slice(0, 24))),
+    name: String(name || "访客"),
+    role: String(r.role || "visitor"),
+    content: String(content || ""),
+    kind: String(r.kind || r.type || "text"),
+    created_at: new Date(created).toISOString(),
+    own: !!r.own, localOnly: !!r.localOnly, pending: !!r.pending
+  };
+}
+
+/* ================= 本地模式（seed + 本机消息） ================= */
+function loadLocalMessages() {
+  try { return JSON.parse(localStorage.getItem(LS_LOCAL) || "[]"); } catch (e) { return []; }
+}
+function saveLocalMessage(m) {
+  var arr = loadLocalMessages();
+  arr.push({ id: m.id, name: m.name, role: m.role, content: m.content, kind: m.kind, created_at: m.created_at });
+  localStorage.setItem(LS_LOCAL, JSON.stringify(arr.slice(-200)));
+}
+function enterLocalMode() {
+  if (mode === "local") return;
+  mode = "local";
+  $("modeDot").className = "mode-dot local";
+  $("modeText").textContent = "本地模式";
+  $("localBanner").classList.add("show");
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  // 历史 seed（父任务维护 seed.json；不存在就只显示本机消息）
+  fetch("seed.json", { cache: "no-store" })
+    .then(function (res) { if (!res.ok) throw new Error("no seed"); return res.json(); })
+    .then(function (data) {
+      var rows = Array.isArray(data) ? data : (data.messages || []);
+      addMessages(rows, { dedupeByContent: true });
+    })
+    .catch(function () { /* 没有 seed 也没关系 */ })
+    .then(function () {
+      addMessages(loadLocalMessages().map(function (m) { m.localOnly = true; m.own = true; return m; }));
+      render();
+    });
+  // 每 30 秒探一次，数据库接通后自动切回在线
+  if (!retryTimer) retryTimer = setInterval(tryConnect, RETRY_MS);
+}
+function enterOnlineMode() {
+  mode = "online"; pollFailures = 0;
+  $("modeDot").className = "mode-dot online";
+  $("modeText").textContent = "在线";
+  $("localBanner").classList.remove("show");
+  if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
+  if (!pollTimer) pollTimer = setInterval(poll, POLL_MS);
+}
+
+/* ================= Supabase REST ================= */
+function supabaseReady() {
+  return SUPABASE_URL.indexOf("https://") === 0 && ANON_KEY.length > 20 &&
+         SUPABASE_URL.indexOf("YOUR_") === -1 && ANON_KEY.indexOf("YOUR_") === -1;
+}
+function restHeaders(extra) {
+  var h = { "apikey": ANON_KEY, "Authorization": "Bearer " + ANON_KEY, "Content-Type": "application/json" };
+  if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+  return h;
+}
+function tryConnect() {
+  if (!supabaseReady()) { enterLocalMode(); render(); return; }
+  var url = SUPABASE_URL + "/rest/v1/" + TABLE +
+            "?select=id,name,role,content,kind,created_at&order=created_at.desc&limit=200";
+  fetch(url, { headers: restHeaders() })
+    .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+    .then(function (rows) {
+      addMessages(rows.slice().reverse(), { dedupeByContent: true });
+      enterOnlineMode(); render();
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    })
+    .catch(function () { enterLocalMode(); render(); });
+}
+function poll() {
+  if (mode !== "online" || !lastCreatedAt) return;
+  var url = SUPABASE_URL + "/rest/v1/" + TABLE +
+            "?select=id,name,role,content,kind,created_at&order=created_at.asc&limit=200" +
+            "&created_at=gte."  /* gte + 按 id 去重，避免同秒消息漏掉 */ + encodeURIComponent(lastCreatedAt);
+  fetch(url, { headers: restHeaders() })
+    .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+    .then(function (rows) { pollFailures = 0; addMessages(rows); })
+    .catch(function () {
+      pollFailures++;
+      if (pollFailures >= 3) enterLocalMode();  // 连续失败才降级，避免网络抖动误报
+    });
+}
+function postToSupabase(m) {
+  return fetch(SUPABASE_URL + "/rest/v1/" + TABLE, {
+    method: "POST",
+    headers: restHeaders({ "Prefer": "return=representation" }),
+    body: JSON.stringify({ name: m.name, role: "visitor", content: m.content, kind: "text" })
+  }).then(function (res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  });
+}
+
+/* ================= 发送 ================= */
+function send() {
+  var name = nameInput.value.trim();
+  var raw = msgInput.value.trim();
+  if (!name) { toast("先填个名字，就能发言了"); nameInput.focus(); return; }
+  if (name.length > 20) { toast("名字太长了，20 字以内"); return; }
+  if (isReservedName(name)) { toast("这个名字是群成员专用的，换一个吧"); nameInput.focus(); return; }
+  if (!raw) return;
+  if (raw.length > MAX_LEN) { toast("太长了，最多 " + MAX_LEN + " 字"); return; }
+  var now = Date.now();
+  if (now - lastSendAt < RATE_MS) { toast("慢一点，3 秒发一条"); return; }
+  var filtered = filterSensitive(raw);
+  if (filtered.hit) toast("有几个词被和谐了，注意文明聊天");
+  lastSendAt = now;
+  localStorage.setItem(LS_NAME, name);
+
+  var temp = {
+    id: "temp-" + now + "-" + Math.random().toString(36).slice(2, 8),
+    name: name, role: "visitor", content: filtered.text, kind: "text",
+    created_at: new Date(now).toISOString(), own: true, pending: mode === "online",
+    localOnly: mode !== "online"
+  };
+  messages.set(temp.id, temp);       // 立即上屏，不等网络
+  render();
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  msgInput.value = ""; updateCounter(); autoGrow();
+
+  if (mode !== "online") { saveLocalMessage(temp); return; }
+  postToSupabase(temp)
+    .then(function (rows) {
+      messages.delete(temp.id);
+      if (rows && rows[0]) { var row = normalizeRow(rows[0]); row.own = true; messages.set(row.id, row);
+        if (!lastCreatedAt || row.created_at > lastCreatedAt) lastCreatedAt = row.created_at; }
+      render();
+    })
+    .catch(function () {
+      temp.pending = false; temp.localOnly = true;
+      saveLocalMessage(temp);
+      enterLocalMode(); render();
+      toast("没发出去，已存到本机（本地模式）");
+    });
+}
+
+/* ================= 输入区行为 ================= */
+function updateCounter() {
+  var n = msgInput.value.length;
+  var c = $("counter");
+  c.textContent = n + " / " + MAX_LEN;
+  c.className = "counter" + (n >= MAX_LEN ? " over" : "");
+}
+function autoGrow() {
+  msgInput.style.height = "auto";
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + "px";
+}
+msgInput.addEventListener("input", function () { updateCounter(); autoGrow(); });
+msgInput.addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+});
+$("sendBtn").addEventListener("click", send);
+nameInput.addEventListener("change", function () {
+  var name = nameInput.value.trim();
+  if (name && isReservedName(name)) toast("这个名字是群成员专用的，换一个吧");
+  else if (name) localStorage.setItem(LS_NAME, name);
+  render();
+});
+
+/* ================= 启动 ================= */
+$("memberChips").innerHTML = MEMBERS.map(function (m) {
+  return '<span class="member-chip">' + avatarHtml(m.name) + esc(m.name) +
+         ' <span class="badge ' + m.role + '">' + esc(m.badge) + "</span></span>";
+}).join("");
+nameInput.value = localStorage.getItem(LS_NAME) || "";
+updateCounter();
+render();
+tryConnect();
+</script>
+</body>
+</html>
